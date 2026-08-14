@@ -39,8 +39,10 @@ class Simulation:
         for sim_func in self.sim_stack:
             sim_func.init_logging()
 
-        # go through each object in the stack and run its function
-        for sim_func in self.sim_stack:
-            sim_func.run()
+        # run for each time step
+        for time in self.time_vec:
+            # go through each object in the stack and run its function
+            for sim_func in self.sim_stack:
+                sim_func.run()
             
         
