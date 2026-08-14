@@ -1,3 +1,5 @@
+import numpy as np
+
 class Simulation:
     """ Simulation class that handles tracking time and calling modules within the simuation."""
     def __init__(self):
@@ -7,17 +9,34 @@ class Simulation:
         # Default sim frequency is 200hz
         self.ts = 1/200 #seconds
         self.start_time = 0 #seconds
-        self.end_time = 100 #seconds
+        self.end_time = 100 
+        self.time_vec = np.arange(self.start_time,self.end_time,self.ts)
 
-    def add_obj(self,sim_obj):
+        self.log_data = np.empty()
+        self.log_names = ['Time'] #list to hold names of data sets
+
+    def add_obj(self,sim_func):
         """ Add objects to the simulation stack"""
-        self.sim_stack.append(sim_obj)
+        self.sim_stack.append(sim_func)
 
+    def get_time_vec(self):
+        """ make time vector accessible so that logging sim functions can preallocate"""
+        return self.time_vec
+
+    # def init_logging(self):
+    #     for sim_func in self.sim_stack:
+    #         if sim_func.do_log:
+    #             self.log_names.append(sim_func.get_name())
+        
+    #     # resize the data array to account for the simfunctions and the time vector
+    #     np.resize(self.log_data,[length(self._time_vec),length(self.log_names)+1])
+    #     self.log_data[:,0] = self._time_vec #first column is time
 
     def run(self):
         """ Run the simulation """
+
         # go through each object in the stack and run its function
-        for sim_obj in self.sim_stack:
-            sim_obj.run
+        for sim_func in self.sim_stack:
+            sim_func.run()
             
         
