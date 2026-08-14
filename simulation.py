@@ -19,9 +19,9 @@ class Simulation:
         """ Add objects to the simulation stack"""
         self.sim_stack.append(sim_func)
 
-    def get_time_vec(self):
+    def get_time_vec_length(self):
         """ make time vector accessible so that logging sim functions can preallocate"""
-        return self.time_vec
+        return length(self.time_vec)
 
     # def init_logging(self):
     #     for sim_func in self.sim_stack:
@@ -34,6 +34,10 @@ class Simulation:
 
     def run(self):
         """ Run the simulation """
+
+        # Initiallize logging
+        for sim_func in self.sim_stack:
+            sim_func.init_logging()
 
         # go through each object in the stack and run its function
         for sim_func in self.sim_stack:
