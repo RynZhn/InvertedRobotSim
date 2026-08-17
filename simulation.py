@@ -32,6 +32,9 @@ class Simulation:
     #     np.resize(self.log_data,[length(self._time_vec),length(self.log_names)+1])
     #     self.log_data[:,0] = self._time_vec #first column is time
 
+    def get_timestep(self):
+        return self.ts
+        
     def run(self):
         """ Run the simulation """
 
