@@ -3,13 +3,14 @@ import numpy as np
 
 
 class RobotPhysics(SimFunction):
-    def __init__(self):
-        SimFunction.__init__(self)
+    def __init__(self,simulation):
+        SimFunction.__init__(self,simulation)
+
 
         # list of state derivatives
         # [theta_dd xc_dd phi_dd]
         self.x_dot = [] 
-        # [theta theta_d xc xc_d phi phi_dd]
+        # [theta_d xc_d phi_d theta xc phi]
         self.x = np.empty([]) # states
         self.mass_b = 1 #kg
         self.w_body = 0.25 # meters
@@ -26,16 +27,18 @@ class RobotPhysics(SimFunction):
         self.iw = (self.mass_w*self.rw**2)/2
         self.iwz = (self.mass_w*self.rw**2)/4
 
+        self.timestep = simulation.get_timestep()
 
-    def eom(self):
+
+    def eom(self,states,inputs):
         """ Run the equations of motion for the robot"""
         # Parse state variables
-        theta = self.states[0]
-        theta_d = self.states[1]
-        xc = self.states[2]
-        xc_d = self.states[3]
-        phi = self.states[4]
-        phi_d = self.states[5]
+        theta_d = states[0]
+        xc_d = states[1]
+        phi_d = states[2]
+        theta = states[3]
+        xc = states[4]
+        phi = states[5]
         t_r = 1 #torque of the motor, positive is positive wheel spin
         t_l = 1 #torque of the motor, positive is positive wheel spin
 
@@ -58,8 +61,46 @@ class RobotPhysics(SimFunction):
         phi_dd = (np.sin(theta)*iz*phi_d + (-wb/2)*t_l + (wb/2)*t_r)/((iz+2*iwz + ((wb**2)/2)*(mass_w+(iw/rw))))
 
         x_dot = [theta_dd, xc_dd, phi_dd]
-
+        x_dot = np.array(x_dot) # convert to numpy array
         return x_dot
 
+    def runge_kutta(states,inputs):
+        """ apply 4th order runge kutta on a second order system"""
+        halftime = self.timestep/2
+
+        k1d = self.eom(states,inputs)
+        k1 = np.array(states[0:3])
+
+        
+        # get intermediate state values
+        k2input = states[3:5]+k1*(halftime) # x at half step
+        k2dinput = states[0:3]+k1d*(halftime) # xdot at half step
+        
+        #second iteration
+        k2d = self.eom(np.concatenate([k2dinput,k2input]),inputs)
+        k2 = k2dinput
+
+        k3input = states[3:5]+k2*halftime # intermediate step for calculating x
+        k3dinput = states[0:3]+k2d*(halftime) #intermediate step for calculating x_dot
+
+        # 3rd iteration
+        k3d = self.eom(np.concatenate([k3dinput,k3input]),inputs)
+        k3 = k3dinput
+
+        k4input = states[3:5]+k3*self.timestep # intermediate step for calculating x
+        k4dinput = states[0:3]+k3d*self.timestep #intermediate step for calculating x_dot
+
+        k4d = self.eom(np.concatenate([k4dinput,k4input]),inputs)
+        k4 = k4dinput
+
+        x_dots = self.timestep*(k1d + 2*k2d + 2*k3d + k4d)/6
+        x = self.timestep*(k1+ 2*k2 + 2*k3 + k4)/6
+
+        # return the state variables for the next time step
+        return np.concatenate(x_dots,x)
+        
+
     def run(self):
+        xdot = self.eom(self.state)
+
         return
