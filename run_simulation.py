@@ -1,5 +1,13 @@
-import eom
 import sim_function
-import simulation
+from simulation import Simulation
+from physics import RobotPhysics
+
 
 sim = Simulation()
+robot = RobotPhysics(sim)
+robot.log()
+
+sim.run()
+
+robot_data = robot.get_log()
+time = sim.get_time_vector()
