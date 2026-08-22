@@ -4,8 +4,11 @@ import numpy as np
 
 class RobotPhysics(SimFunction):
     def __init__(self,simulation):
-        SimFunction.__init__(self,simulation)
+        super().__init__(self,simulation)
 
+        # Sim specific parameters
+        self.sim = simulation
+        self.timestep = simulation.get_timestep()
 
         # list of state derivatives
         # [theta_dd xc_dd phi_dd]
@@ -27,7 +30,17 @@ class RobotPhysics(SimFunction):
         self.iw = (self.mass_w*self.rw**2)/2
         self.iwz = (self.mass_w*self.rw**2)/4
 
-        self.timestep = simulation.get_timestep()
+        # initial condition of the robot
+        self.ic = np.arary([0,0,0,0,0,0])
+
+        # parameter to track previous states
+        self.prev_x = np.empty([1,6])
+        self.prev_xd = np.empty([1,3])
+
+    def init_logging(self):
+        super.init_logging(self)
+        # set signal logging to be the right size. I dont feel like naming the signals right now
+        super.set_signals(self,np.empty([1,9]))
 
 
     def eom(self,states,inputs):
@@ -97,10 +110,33 @@ class RobotPhysics(SimFunction):
         x = self.timestep*(k1+ 2*k2 + 2*k3 + k4)/6
 
         # return the state variables for the next time step
-        return np.concatenate(x_dots,x)
+        return np.concatenate([x_dots,x])
         
 
-    def run(self):
-        xdot = self.eom(self.state)
+    def get_ic(self):
+        return self.ic
+    
+    def set_prev_state(self,x,x_dot):
+        self.prev_x = x
+        self.prev_xd = x_dot
+        
+    def get_prev_state(self):
+        return self.prev_x
 
-        return
+    def get_input():
+        inputs = np.zeros([1,2])
+        return inputs
+
+    def run(self):
+        # utilize initial conditions if at the first time step
+        if self.sim.get_time()==0:
+            x = self.ic            
+
+        else:
+            x = self.runge_kutta(self.get_prev_state(),self.get_input())
+
+        xdot = self.eom(x)
+
+        self.set_prev_state(x,xdot)
+        data = np.concat(xdot,x)
+        super.log_store(data)

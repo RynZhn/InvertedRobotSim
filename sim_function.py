@@ -12,6 +12,7 @@ class SimFunction:
 
         self.log_data = np.empty()
         self.log_signals = []
+        self.data_idx = 0
 
         
     def run(self):
@@ -35,3 +36,7 @@ class SimFunction:
         if self.logging_on:
             # make the log data the correct size for the given signal list
             self.log_data.resize([self.data_length,length(self.log_signals)])
+    
+    def log_store(self,data):
+        self.log_data[self.data_idx,:] = data
+        self.data_idx += 1

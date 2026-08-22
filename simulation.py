@@ -11,6 +11,7 @@ class Simulation:
         self.start_time = 0 #seconds
         self.end_time = 100 
         self.time_vec = np.arange(self.start_time,self.end_time,self.ts)
+        self.curr_time = 0 #sec
 
         self.log_data = np.empty()
         self.log_names = ['Time'] #list to hold names of data sets
@@ -34,7 +35,13 @@ class Simulation:
 
     def get_timestep(self):
         return self.ts
-        
+    
+    def get_time(self):
+        return self.curr_time
+    
+    def set_time(self,time):
+        self.curr_time = time
+
     def run(self):
         """ Run the simulation """
 
@@ -44,6 +51,7 @@ class Simulation:
 
         # run for each time step
         for time in self.time_vec:
+            self.set_time(time)
             # go through each object in the stack and run its function
             for sim_func in self.sim_stack:
                 sim_func.run()
