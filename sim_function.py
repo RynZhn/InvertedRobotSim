@@ -3,14 +3,14 @@ import numpy as np
 class SimFunction:
     """ sim function template. Should reference a parent Simulation object"""
     
-    def __init__(self,simuation):
+    def __init__(self,simulation):
         simulation.add_obj(self)
-        self.logging_on = false
+        self.logging_on = False
 
         # store time vector length for data allocation if logging
-        self.data_length = simuation.get_time_vec_length()
+        self.data_length = simulation.get_time_vec_length()
 
-        self.log_data = np.empty()
+        self.log_data = np.empty([1,1])
         self.log_signals = []
         self.data_idx = 0
 
@@ -20,7 +20,7 @@ class SimFunction:
         raise NotImplementedError
 
 
-    def log(self,logging_on = true):
+    def log(self,logging_on = True):
         """ Set this object to be logged"""
         self.logging_on = logging_on
     
@@ -35,8 +35,11 @@ class SimFunction:
     def init_logging(self):
         if self.logging_on:
             # make the log data the correct size for the given signal list
-            self.log_data.resize([self.data_length,length(self.log_signals)])
+            self.log_data = np.empty([self.data_length,len(self.log_signals)])
     
     def log_store(self,data):
         self.log_data[self.data_idx,:] = data
         self.data_idx += 1
+
+    def get_log(self):
+        return self.log_data

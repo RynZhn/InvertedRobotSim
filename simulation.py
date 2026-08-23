@@ -13,7 +13,7 @@ class Simulation:
         self.time_vec = np.arange(self.start_time,self.end_time,self.ts)
         self.curr_time = 0 #sec
 
-        self.log_data = np.empty()
+        self.log_data = np.empty([1])
         self.log_names = ['Time'] #list to hold names of data sets
 
     def add_obj(self,sim_func):
@@ -22,7 +22,7 @@ class Simulation:
 
     def get_time_vec_length(self):
         """ make time vector accessible so that logging sim functions can preallocate"""
-        return length(self.time_vec)
+        return len(self.time_vec)
 
     # def init_logging(self):
     #     for sim_func in self.sim_stack:
@@ -41,6 +41,9 @@ class Simulation:
     
     def set_time(self,time):
         self.curr_time = time
+    
+    def get_time_vector(self):
+        return self.time_vec
 
     def run(self):
         """ Run the simulation """

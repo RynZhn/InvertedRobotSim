@@ -1,10 +1,10 @@
-import sim_function
+from sim_function import SimFunction
 import numpy as np
 
 
 class RobotPhysics(SimFunction):
     def __init__(self,simulation):
-        super().__init__(self,simulation)
+        super().__init__(simulation)
 
         # Sim specific parameters
         self.sim = simulation
@@ -21,9 +21,9 @@ class RobotPhysics(SimFunction):
         
         # inertia tensor of a thin body with height and width
         self.body_inertia = np.zeros([3,3])
-        self.body_inertia[1,1] = self.mass*(4*self.h_body**2 + self.w_body**2)/12
-        self.body_inertia[2,2] = self.mass*(self.h_body**2)/3
-        self.body_inertia[3,3] = self.mass*(self.w_body**2)/12
+        self.body_inertia[0,0] = self.mass_b*(4*self.h_body**2 + self.w_body**2)/12
+        self.body_inertia[1,1] = self.mass_b*(self.h_body**2)/3
+        self.body_inertia[2,2] = self.mass_b*(self.w_body**2)/12
 
         self.mass_w = 0.1 #kg
         self.rw = 0.05 #meters
@@ -31,16 +31,16 @@ class RobotPhysics(SimFunction):
         self.iwz = (self.mass_w*self.rw**2)/4
 
         # initial condition of the robot
-        self.ic = np.arary([0,0,0,0,0,0])
+        self.ic = np.array([0,0,0,0,0,0])
 
         # parameter to track previous states
         self.prev_x = np.empty([1,6])
         self.prev_xd = np.empty([1,3])
 
     def init_logging(self):
-        super.init_logging(self)
         # set signal logging to be the right size. I dont feel like naming the signals right now
-        super.set_signals(self,np.empty([1,9]))
+        super().set_signals(["theta_dd","xc_dd","phi_dd","theta_d","xc_d","phi_d","theta","xc","phi"])
+        super().init_logging()
 
 
     def eom(self,states,inputs):
@@ -56,13 +56,13 @@ class RobotPhysics(SimFunction):
         t_l = 1 #torque of the motor, positive is positive wheel spin
 
         # Physical Properties of Bot
-        hb = self.hb #height of body
-        wb = self.wb #width of body
+        hb = self.h_body #height of body
+        wb = self.w_body #width of body
         mass_b = self.mass_b
         mass_w = self.mass_w
-        ix = self.body_inertia([1,1])
-        iy = self.body_inertia([2,2])
-        iz = self.body_inertia([3,3])
+        ix = self.body_inertia[0,0]
+        iy = self.body_inertia[1,1]
+        iz = self.body_inertia[2,2]
         iwz = self.iwz
         iw = self.iw
         rw = self.rw
@@ -77,7 +77,7 @@ class RobotPhysics(SimFunction):
         x_dot = np.array(x_dot) # convert to numpy array
         return x_dot
 
-    def runge_kutta(states,inputs):
+    def runge_kutta(self,states,inputs):
         """ apply 4th order runge kutta on a second order system"""
         halftime = self.timestep/2
 
@@ -86,21 +86,21 @@ class RobotPhysics(SimFunction):
 
         
         # get intermediate state values
-        k2input = states[3:5]+k1*(halftime) # x at half step
+        k2input = states[3:]+k1*(halftime) # x at half step
         k2dinput = states[0:3]+k1d*(halftime) # xdot at half step
         
         #second iteration
         k2d = self.eom(np.concatenate([k2dinput,k2input]),inputs)
         k2 = k2dinput
 
-        k3input = states[3:5]+k2*halftime # intermediate step for calculating x
+        k3input = states[3:]+k2*halftime # intermediate step for calculating x
         k3dinput = states[0:3]+k2d*(halftime) #intermediate step for calculating x_dot
 
         # 3rd iteration
         k3d = self.eom(np.concatenate([k3dinput,k3input]),inputs)
         k3 = k3dinput
 
-        k4input = states[3:5]+k3*self.timestep # intermediate step for calculating x
+        k4input = states[3:]+k3*self.timestep # intermediate step for calculating x
         k4dinput = states[0:3]+k3d*self.timestep #intermediate step for calculating x_dot
 
         k4d = self.eom(np.concatenate([k4dinput,k4input]),inputs)
@@ -123,7 +123,7 @@ class RobotPhysics(SimFunction):
     def get_prev_state(self):
         return self.prev_x
 
-    def get_input():
+    def get_input(self):
         inputs = np.zeros([1,2])
         return inputs
 
@@ -135,8 +135,8 @@ class RobotPhysics(SimFunction):
         else:
             x = self.runge_kutta(self.get_prev_state(),self.get_input())
 
-        xdot = self.eom(x)
+        xdot = self.eom(x,np.array([0,0]))
 
         self.set_prev_state(x,xdot)
-        data = np.concat(xdot,x)
-        super.log_store(data)
+        data = np.concatenate((xdot,x))
+        super().log_store(data)
