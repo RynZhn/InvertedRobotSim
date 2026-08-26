@@ -31,7 +31,7 @@ class RobotPhysics(SimFunction):
         self.iwz = (self.mass_w*self.rw**2)/4
 
         # initial condition of the robot
-        self.ic = np.array([0,0,0,0,0,0])
+        self.ic = np.array([0,0,0,0.01,0,0])
 
         # parameter to track previous states
         self.prev_x = np.empty([1,6])
@@ -52,8 +52,8 @@ class RobotPhysics(SimFunction):
         theta = states[3]
         xc = states[4]
         phi = states[5]
-        t_r = 1 #torque of the motor, positive is positive wheel spin
-        t_l = 1 #torque of the motor, positive is positive wheel spin
+        t_r = 0 #torque of the motor, positive is positive wheel spin
+        t_l = 0 #torque of the motor, positive is positive wheel spin
 
         # Physical Properties of Bot
         hb = self.h_body #height of body
@@ -69,9 +69,14 @@ class RobotPhysics(SimFunction):
         g = 9.8 #m/s^2
 
         # Equations of motion
-        theta_dd = (-t_r -t_l + mass_b*g*np.sin(theta) - (phi_d**2)*iz*np.sin(theta))/iy
-        xc_dd = t_r+t_l + (hb/2)*np.cos(theta)*theta_dd - (hb/2)*(theta_d**2)*np.sin(theta) - (hb/2)*(phi_d**2)*np.sin(theta)
-        phi_dd = (np.sin(theta)*iz*phi_d + (-wb/2)*t_l + (wb/2)*t_r)/((iz+2*iwz + ((wb**2)/2)*(mass_w+(iw/rw))))
+        phidterm = 2*np.sin(theta)*np.cos(theta)*ix*theta_d + iz*2*np.cos(theta)*(-np.sin(theta))*theta_d
+        theta_dd = (-t_r -t_l + mass_b*g*hb*np.sin(theta)/2 - (phi_d**2)*phidterm)/iy
+
+        acxterm = (2*(mass_w+iw/rw**2)/mass_b) + 1
+        xc_dd = (t_r/(mass_b*rw)+t_l/(mass_b*rw) + (hb/2)*np.cos(theta)*theta_dd - (hb/2)*(theta_d**2)*np.sin(theta) - (hb/2)*(phi_d**2)*np.sin(theta))/acxterm
+        
+        phi_term = ix*np.sin(theta)**2 + iz*np.cos(theta)**2 + 2*iwz + (wb**2)*(1+(iw/rw))/2 # intermediate step for calculating phi
+        phi_dd = ((2*np.sin(theta)*np.cos(theta)*ix*theta_d + iz*2*np.cos(theta)*(-np.sin(theta))*theta_d)*phi_d + (-wb/2)*t_l + (wb/2)*t_r)/(phi_term)
 
         x_dot = [theta_dd, xc_dd, phi_dd]
         x_dot = np.array(x_dot) # convert to numpy array
@@ -81,17 +86,17 @@ class RobotPhysics(SimFunction):
         """ apply 4th order runge kutta on a second order system"""
         halftime = self.timestep/2
 
-        k1d = self.eom(states,inputs)
-        k1 = np.array(states[0:3])
+        k1d = self.eom(states,inputs) # accelerations at time 0
+        k1 = np.array(states[0:3]) #velocities at time 0
 
         
         # get intermediate state values
-        k2input = states[3:]+k1*(halftime) # x at half step
-        k2dinput = states[0:3]+k1d*(halftime) # xdot at half step
+        k2input = states[3:]+k1*(halftime) # positions at half step
+        k2dinput = states[0:3]+k1d*(halftime) # velocities at half step
         
         #second iteration
-        k2d = self.eom(np.concatenate([k2dinput,k2input]),inputs)
-        k2 = k2dinput
+        k2d = self.eom(np.concatenate([k2dinput,k2input]),inputs) # accelerations at half step
+        k2 = k2dinput # velocities at half step
 
         k3input = states[3:]+k2*halftime # intermediate step for calculating x
         k3dinput = states[0:3]+k2d*(halftime) #intermediate step for calculating x_dot
@@ -106,8 +111,8 @@ class RobotPhysics(SimFunction):
         k4d = self.eom(np.concatenate([k4dinput,k4input]),inputs)
         k4 = k4dinput
 
-        x_dots = self.timestep*(k1d + 2*k2d + 2*k3d + k4d)/6
-        x = self.timestep*(k1+ 2*k2 + 2*k3 + k4)/6
+        x_dots = states[0:3] + self.timestep*(k1d + 2*k2d + 2*k3d + k4d)/6 # velocities at next time step
+        x = states[3:] + self.timestep*(k1+ 2*k2 + 2*k3 + k4)/6 #position at next time step
 
         # return the state variables for the next time step
         return np.concatenate([x_dots,x])
