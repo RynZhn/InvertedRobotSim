@@ -1,5 +1,5 @@
 ## Overview
-A sim I wrote modeling an inverted, 2-wheeled robot. The equations of motion were derived by hand and the sim was implemented in python. Currently has no controller so the robot immediately falls over. Physics are solved using fourth order runge kutta. Run "run_simulation.py" to get a plot of the system. 
+A sim I wrote modeling an inverted, 2-wheeled robot. The equations of motion were derived by hand and the sim was implemented in python. Currently has no controller so the robot immediately falls over. Equations of motion are solved using fourth order runge kutta. Run "run_simulation.py" to get a plot of the system. 
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0c47e2f9-6940-49af-8db9-8b751e3393cc" />
 (image courtesy of https://thedesertsafari.com/)
 
