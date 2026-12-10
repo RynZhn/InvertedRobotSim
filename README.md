@@ -23,4 +23,4 @@ This setup allows future sim components such as a sensor model or controller to 
 - apply a controller
 - add energy loss to system
 - parallelize the runge kutta solver
-- currently one of the state equations is dependent on another state. This requires solving the states in a specific order and hinders parallelizing the runge kutta solver.
+- currently one of the state equations is dependent on another state derivative. This requires solving the states in a specific order and hinders parallelizing the runge kutta solver.
