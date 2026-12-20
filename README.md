@@ -1,26 +1,31 @@
-## Overview
-A sim I wrote modeling an inverted, 2-wheeled robot. The equations of motion were derived by hand and the sim was implemented in python. Currently has no controller so the robot immediately falls over. Equations of motion are solved using fourth order runge kutta. Run "run_simulation.py" to get a plot of the system. 
+
+# Inverted Two-Wheeled Robot Simulation
+
+A Python simulation of a two-wheeled inverted pendulum robot. The equations of motion (EOM) were derived by hand and are integrated with 4th-order Runge-Kutta. There is no controller yet, so the robot falls over immediately.
+
+Run `run_simulation.py` to plot the pitch angle over time.
+
 <img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0c47e2f9-6940-49af-8db9-8b751e3393cc" />
 (image courtesy of https://thedesertsafari.com/)
 
 ## Deriving the EOM
-This was the most time consuming step. A significant challenge in was deciding how to define the reference frames.
 
-I initially thought it would be easiest to have two body frames, one for the wheel and one for the main body, since the main body would have a changing "pitch". This proved to be a challenging setup as the shared forces between the wheel and mainbody were now in two different frames.
+Choosing reference frames was the hardest part. I first tried separate body frames for the wheels and the main body, but forces shared between the two had to be expressed in different frames, which made the derivation unwieldy.
 
-I ultimately decided to use the same shared body reference frame between the wheels and the main body as it made relating the two systems easier. The chosen reference frame was x forward, y to the left, and z fixed to inertial "up". The frame would rotate about z as the robot turns.
+I switched to a single frame shared by the wheels and body: x forward, y left, z fixed to inertial "up". The frame rotates about z as the robot turns. This simplifies the system-level EOM, but the body's inertia tensor now varies with state, which must be accounted for when summing moments.
 
-While this made solving the system-wide EOM easier, it now meant that the main body inertial tensor was now changing with state. This is something that must be accounted for when summing the moments.
-## Architecture 
-The simulation class is meant to handle the overall sim parameters and keep track of the sim_functions that need to be run. When sim.run() is called, it will check for sim_functions under its stack and run them at each timestep.
+## Architecture
 
-Sim_function class is a generic class that defines standard functions to be used with a sim object. All sim_function inheritors should be able to log values if needed and be called by the parent Sim object. The sim_function expects a parent sim object on initialization
+- `Simulation`: tracks time and runs every registered sim function at each timestep.
+- `SimFunction`: base class for anything the simulation runs. It handles logging and requires a parent `Simulation`.
+- `RobotPhysics`: a `SimFunction` subclass that implements the physics model.
 
-The RobotPhysics class is a sim_function subclass that specifically runs the physics model. 
+New components, such as sensors or a controller, can be added as `SimFunction` subclasses and logged for analysis.
 
-This setup allows future sim components such as a sensor model or controller to be easily added to the system and logged for analysis. 
-## Things to Improve
-- apply a controller
-- add energy loss to system
-- parallelize the runge kutta solver
-- currently one of the state equations is dependent on another state derivative. This requires solving the states in a specific order and hinders parallelizing the runge kutta solver.
+## Planned Improvements
+
+- Add a controller
+- Add energy loss (e.g., friction)
+- Parallelize the Runge-Kutta solver
+- Remove the state-ordering dependency: one state equation depends on another state derivative, so the equations must be solved in a fixed order, which blocks parallelization
+
